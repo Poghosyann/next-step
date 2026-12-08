@@ -330,6 +330,17 @@ const Debts = () => {
                   <td className="p-3.5 font-medium text-gray-700 whitespace-nowrap">{st.phone}</td>
                   <td className="p-3.5 whitespace-nowrap">
                     <div className="text-brand font-semibold text-sm">{st.course_direction}</div>
+                    {st.student_groups && st.student_groups.some(g => g.group_name && g.group_name.trim()) && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {st.student_groups
+                          .filter(g => g.group_name && g.group_name.trim())
+                          .map(g => (
+                            <span key={g.group_id} className="inline-block text-[11px] font-semibold px-1.5 py-0.2 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                              {g.group_name}
+                            </span>
+                          ))}
+                      </div>
+                    )}
                   </td>
                   <td className="p-3.5 text-center text-sm font-medium text-gray-600 whitespace-nowrap">
                     {(st.effective_monthly_fee || st.monthly_fee || 0).toLocaleString()} ֏

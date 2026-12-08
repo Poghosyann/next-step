@@ -363,11 +363,18 @@ const StudentProfile = () => {
               <div className="space-y-3">
                 {student.student_groups.map((sg) => (
                   <div key={sg.group_id} className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-2">
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-2">
                       <div>
-                        <p className="font-bold text-gray-800 text-sm">{sg.course_title || student.course_direction || 'Դասընթաց'}</p>
+                        <p className="font-bold text-gray-800 text-sm">
+                          {sg.group_name && sg.group_name.trim()
+                            ? sg.group_name
+                            : (sg.course_title || student.course_direction || `Խումբ #${sg.group_id}`)}
+                        </p>
+                        {sg.group_name && sg.group_name.trim() && sg.course_title && (
+                          <p className="text-xs font-medium text-brand mt-0.5">{sg.course_title}</p>
+                        )}
                       </div>
-                      <span className="bg-brand/15 text-gray-800 border border-brand/30 text-xs font-bold px-2 py-0.5 rounded-md">
+                      <span className="bg-brand/15 text-gray-800 border border-brand/30 text-xs font-bold px-2 py-0.5 rounded-md shrink-0">
                         {sg.student_attended_lessons} դաս
                       </span>
                     </div>

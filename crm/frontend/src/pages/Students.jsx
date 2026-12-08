@@ -327,7 +327,20 @@ const Students = () => {
                           </div>
                         )}
                       </td>
-                      <td className="p-3.5 text-brand font-semibold whitespace-nowrap">{st.course_direction}</td>
+                      <td className="p-3.5 whitespace-nowrap">
+                        <div className="text-brand font-semibold">{st.course_direction}</div>
+                        {st.student_groups && st.student_groups.some(g => g.group_name && g.group_name.trim()) && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {st.student_groups
+                              .filter(g => g.group_name && g.group_name.trim())
+                              .map(g => (
+                                <span key={g.group_id} className="inline-block text-[11px] font-semibold px-1.5 py-0.2 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                                  {g.group_name}
+                                </span>
+                              ))}
+                          </div>
+                        )}
+                      </td>
                       <td className="p-3.5 whitespace-nowrap">
                         {st.course_format?.toLowerCase().includes('օնլայն') || st.course_format?.toLowerCase().includes('online') ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">

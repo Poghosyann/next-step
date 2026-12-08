@@ -467,6 +467,35 @@ def delete_course(course_id: int, db: Session = Depends(get_db), _admin: str = D
 def create_instructor(instructor: schemas.InstructorCreate, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
     return crud.create_instructor(db=db, instructor=instructor)
 
+def _enrich_instructors_group_names(db: Session, instructors_list):
+    items = [i for i in (instructors_list or []) if i is not None and getattr(i, "id", None) is not None]
+    if not items:
+        return instructors_list
+    from sqlalchemy import or_
+    inst_ids = [i.id for i in items]
+    active_grps = (
+        db.query(models.Group, models.Course)
+        .outerjoin(models.Course, models.Group.course_id == models.Course.id)
+        .filter(
+            models.Group.instructor_id.in_(inst_ids),
+            or_(models.Group.is_deleted == 0, models.Group.is_deleted == None),
+            or_(models.Group.status == None, ~models.Group.status.ilike("%ջնջված%")),
+        )
+        .all()
+    )
+    by_inst: dict[int, list[str]] = {}
+    for grp, course in active_grps:
+        g_name = (grp.name or "").strip()
+        c_title = (course.title if course else "").strip()
+        if g_name and c_title and g_name.lower() != c_title.lower():
+            label = f"{g_name} · {c_title}"
+        else:
+            label = g_name or c_title or f"Խումբ #{grp.id}"
+        by_inst.setdefault(grp.instructor_id, []).append(label)
+    for inst in items:
+        inst.assigned_groups = by_inst.get(inst.id, [])
+    return instructors_list
+
 @app.get("/api/instructors", response_model=list[schemas.Instructor])
 def read_instructors(
     skip: int = 0,
@@ -476,7 +505,8 @@ def read_instructors(
     db: Session = Depends(get_db),
     _admin: str = Depends(require_crm_admin)
 ):
-    return crud.get_instructors(db, skip=skip, limit=limit, include_deleted=include_deleted, month=month)
+    res = crud.get_instructors(db, skip=skip, limit=limit, include_deleted=include_deleted, month=month)
+    return _enrich_instructors_group_names(db, res)
 
 @app.put("/api/instructors/{instructor_id}", response_model=schemas.Instructor)
 def update_instructor(instructor_id: int, instructor: schemas.InstructorUpdate, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
@@ -508,6 +538,14 @@ def delete_instructor(instructor_id: int, db: Session = Depends(get_db), _admin:
 @app.post("/api/groups", response_model=schemas.Group)
 def create_group(group: schemas.GroupCreate, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
     created = crud.create_group(db=db, group=group)
+    if created and group.name is not None:
+        clean_name = group.name.strip()
+        if (created.name or "") != clean_name:
+            db.query(models.Group).filter(models.Group.id == created.id).update(
+                {models.Group.name: clean_name}, synchronize_session=False
+            )
+            db.commit()
+            created.name = clean_name
     billing.apply_monthly_billing_to_groups(db, [created])
     return created
 
@@ -522,6 +560,14 @@ def update_group(group_id: int, group: schemas.GroupUpdate, db: Session = Depend
     updated = crud.update_group(db, group_id, group)
     if not updated:
         raise HTTPException(status_code=404, detail="Group not found")
+    if group.name is not None:
+        clean_name = group.name.strip()
+        if (updated.name or "") != clean_name:
+            db.query(models.Group).filter(models.Group.id == updated.id).update(
+                {models.Group.name: clean_name}, synchronize_session=False
+            )
+            db.commit()
+            updated.name = clean_name
     billing.apply_monthly_billing_to_groups(db, [updated])
     return updated
 

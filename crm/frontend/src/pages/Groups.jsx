@@ -15,6 +15,7 @@ const Groups = () => {
   const [editingGroupId, setEditingGroupId] = useState(null);
 
   const initialForm = {
+    name: '',
     course_id: '', instructor_id: '',
     start_date: '', start_time: '', end_time: '', days: '',
     conducted_lessons: 0
@@ -129,6 +130,7 @@ const Groups = () => {
     e.preventDefault();
     const payload = {
       ...formData,
+      name: (formData.name || '').trim(),
       conducted_lessons: parseInt(formData.conducted_lessons, 10) || 0,
       days: selectedDays.join(', ')
     };
@@ -198,6 +200,7 @@ const Groups = () => {
 
   const openEditModal = (group) => {
     setFormData({
+      name: group.name || '',
       course_id: group.course_id || '',
       instructor_id: group.instructor_id || '',
       start_date: group.start_date || '',
@@ -241,20 +244,34 @@ const Groups = () => {
               {editingGroupId ? 'Խմբագրել Խումբը' : 'Նոր Խումբ'}
             </h1>
             <p className="text-sm text-gray-500">
-              Լրացրեք խմբի դասընթացը, դասախոսը, ուսանողների ցանկը և ժամանակացույցը
+              Լրացրեք խմբի անվանումը, դասընթացը, դասախոսը, ուսանողների ցանկը և ժամանակացույցը
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-            <label className="block text-sm font-bold text-gray-700 mb-2">Դասընթաց *</label>
-            <select required name="course_id" value={formData.course_id} onChange={handleChange} className="glass-input w-full md:w-1/2">
-              <option value="">-- Ընտրեք Դասընթաց --</option>
-              {courses.map(c => (
-                <option key={c.id} value={c.id}>{c.title}</option>
-              ))}
-            </select>
+          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Խմբի անվանում *</label>
+              <input
+                required
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className="glass-input w-full"
+                placeholder="Օր.՝ Խումբ 1, ՖՀ-Երեկոյան..."
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Դասընթաց *</label>
+              <select required name="course_id" value={formData.course_id} onChange={handleChange} className="glass-input w-full">
+                <option value="">-- Ընտրեք Դասընթաց --</option>
+                {courses.map(c => (
+                  <option key={c.id} value={c.id}>{c.title}</option>
+                ))}
+              </select>
+            </div>
           </div>
           
           <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
@@ -513,6 +530,7 @@ const Groups = () => {
           <table className="w-full text-left text-gray-800">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50/60 text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                <th className="p-3.5 whitespace-nowrap">Խումբ</th>
                 <th className="p-3.5 whitespace-nowrap">Դասընթաց</th>
                 <th className="p-3.5 whitespace-nowrap">Դասախոս</th>
                 <th className="p-3.5 whitespace-nowrap">Օրեր</th>
@@ -526,6 +544,7 @@ const Groups = () => {
               {loading ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="border-b border-gray-100 animate-pulse">
+                    <td className="p-3.5"><div className="h-4 w-28 bg-gray-200 rounded" /></td>
                     <td className="p-3.5"><div className="h-4 w-44 bg-gray-200 rounded" /></td>
                     <td className="p-3.5">
                       <div className="h-4 w-36 bg-gray-200 rounded mb-1.5" />
@@ -568,22 +587,29 @@ const Groups = () => {
                           : 'border-gray-50 hover:bg-gray-50 border-l-4 border-l-transparent'
                       }`}
                     >
-                      <td className="p-3.5 text-gray-600 whitespace-nowrap">
+                      <td className="p-3.5 whitespace-nowrap">
                         <div className="flex flex-col gap-1 items-start">
                           <div className="flex items-center gap-2">
                             <Users2 size={16} className={isNotStarted ? "text-purple-600" : "text-brand"} />
-                            <div>
-                              <span className="font-bold text-gray-800">{gr.course?.title || 'Դասընթացը նշված չէ'}</span>
-                              {gr.course?.total_lessons > 0 && (
-                                <span className="text-[11px] text-gray-400 ml-1.5 font-normal">
-                                  ({gr.course.total_lessons} դաս)
-                                </span>
-                              )}
-                            </div>
+                            {gr.name && gr.name.trim() ? (
+                              <span className="font-bold text-gray-900">{gr.name}</span>
+                            ) : (
+                              <span className="text-gray-400 italic text-sm">Խումբ #{gr.id}</span>
+                            )}
                           </div>
                           {isNotStarted && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-full">
                               <Clock size={11} /> Շուտով ({gr.start_date || 'Ամսաթիվը նշված չէ'})
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3.5 text-gray-600 whitespace-nowrap">
+                        <div>
+                          <span className="font-semibold text-gray-800">{gr.course?.title || 'Դասընթացը նշված չէ'}</span>
+                          {gr.course?.total_lessons > 0 && (
+                            <span className="text-[11px] text-gray-400 ml-1.5 font-normal">
+                              ({gr.course.total_lessons} դաս)
                             </span>
                           )}
                         </div>
@@ -694,7 +720,7 @@ const Groups = () => {
                 })
               )}
               {!loading && groups.length === 0 && (
-                <tr><td colSpan="7" className="p-12 text-center text-gray-400">Խմբեր չեն գտնվել</td></tr>
+                <tr><td colSpan="8" className="p-12 text-center text-gray-400">Խմբեր չեն գտնվել</td></tr>
               )}
             </tbody>
           </table>
