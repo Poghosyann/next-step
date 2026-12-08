@@ -40,6 +40,7 @@ try {
     fs.rmSync('public/academy-portal', { recursive: true, force: true });
   }
   copyDir(path.join(__dirname, 'crm', 'frontend', 'dist'), path.join(__dirname, 'public', 'academy-portal'));
+  if (fs.existsSync('logo.png')) fs.copyFileSync('logo.png', path.join('public', 'academy-portal', 'logo.png'));
 
   console.log("Building React Site Admin Panel (/ns-manage-site)...");
   if (fs.existsSync(path.join(__dirname, 'admin', 'frontend', 'package-lock.json'))) {
@@ -59,6 +60,7 @@ try {
     fs.rmSync('public/ns-manage-site', { recursive: true, force: true });
   }
   copyDir(path.join(__dirname, 'admin', 'frontend', 'dist'), path.join(__dirname, 'public', 'ns-manage-site'));
+  if (fs.existsSync('logo.png')) fs.copyFileSync('logo.png', path.join('public', 'ns-manage-site', 'logo.png'));
 
   console.log("Build complete!");
 } catch (error) {
