@@ -627,14 +627,31 @@ const Groups = () => {
                           </div>
                         ) : (
                           <div className="flex flex-col gap-1.5 items-start">
-                            <div 
-                              className="w-28 bg-gray-100 h-2.5 rounded-full overflow-hidden border border-gray-200/70 p-0.5 cursor-help" 
-                              title={`Արված դասեր՝ ${prog.completed}, Մնացել է՝ ${prog.remaining} (Ընդհանուր՝ ${prog.total} դաս)`}
-                            >
+                            <div className="flex items-center gap-2">
                               <div 
-                                className={`h-full rounded-full transition-all duration-500 ${barColorClass}`}
-                                style={{ width: `${Math.max(0, Math.min(100, prog.percent))}%` }}
-                              />
+                                className="w-28 bg-gray-100 h-2.5 rounded-full overflow-hidden border border-gray-200/70 p-0.5 cursor-help" 
+                                title={
+                                  prog.total > 0 && prog.completed > prog.total
+                                    ? `Արված դասեր՝ ${prog.completed} (հատկացված՝ ${prog.total} դաս) • Ուսանողների հաշվարկը կանգնած է, դասախոսինը շարունակվում է`
+                                    : `Արված դասեր՝ ${prog.completed}, Մնացել է՝ ${prog.remaining} (Ընդհանուր՝ ${prog.total} դաս)`
+                                }
+                              >
+                                <div 
+                                  className={`h-full rounded-full transition-all duration-500 ${barColorClass}`}
+                                  style={{ width: `${Math.max(0, Math.min(100, prog.percent))}%` }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-bold text-gray-600">
+                                {prog.completed}{prog.total > 0 ? `/${prog.total}` : ''}
+                              </span>
+                              {prog.total > 0 && prog.completed > prog.total && (
+                                <span
+                                  className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 cursor-help"
+                                  title="Հատկացված դասերն ավարտվել են․ ուսանողներից չի գանձվում, դասախոսի հաշվարկը շարունակվում է"
+                                >
+                                  +{prog.completed - prog.total} ավել
+                                </span>
+                              )}
                             </div>
                             <div className="flex items-center gap-1.5">
                               <button

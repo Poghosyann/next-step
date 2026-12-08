@@ -296,7 +296,7 @@ const Debts = () => {
                 <th className="p-3.5 whitespace-nowrap">Ուսանող</th>
                 <th className="p-3.5 whitespace-nowrap">Հեռախոսահամար</th>
                 <th className="p-3.5 whitespace-nowrap">Ուղղություն</th>
-                <th className="p-3.5 text-center whitespace-nowrap">1 Դասի Արժեք</th>
+                <th className="p-3.5 text-center whitespace-nowrap">Ամսավճար (8 դաս)</th>
                 <th className="p-3.5 text-center whitespace-nowrap">Արված Դասեր</th>
                 <th className="p-3.5 text-right whitespace-nowrap">Վճարված Է</th>
                 <th className="p-3.5 text-right whitespace-nowrap">Պարտքի Չափ</th>
@@ -332,7 +332,7 @@ const Debts = () => {
                     <div className="text-brand font-semibold text-sm">{st.course_direction}</div>
                   </td>
                   <td className="p-3.5 text-center text-sm font-medium text-gray-600 whitespace-nowrap">
-                    {(st.lesson_cost || 0).toLocaleString()} ֏
+                    {(st.effective_monthly_fee || st.monthly_fee || 0).toLocaleString()} ֏
                   </td>
                   <td className="p-3.5 text-center whitespace-nowrap">
                     {editingStudentId === st.id ? (
@@ -363,21 +363,29 @@ const Debts = () => {
                         </button>
                       </div>
                     ) : (
-                      <div className="inline-flex items-center gap-1.5">
-                        <span className="inline-block bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-semibold">
-                          {st.total_lessons_attended || 0} դաս
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingStudentId(st.id);
-                            setEditingLessonsVal(st.total_lessons_attended || 0);
-                          }}
-                          className="p-1 text-gray-400 hover:text-brand rounded hover:bg-brand/10 transition"
-                          title="Խմբագրել ուսանողի դասերի քանակը"
-                        >
-                          <Edit2 size={13} />
-                        </button>
+                      <div className="inline-flex flex-col items-center gap-0.5">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="inline-block bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-semibold">
+                            {st.total_lessons_attended || 0}
+                            {st.max_course_lessons > 0 ? `/${st.max_course_lessons}` : ''} դաս
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStudentId(st.id);
+                              setEditingLessonsVal(st.total_lessons_attended || 0);
+                            }}
+                            className="p-1 text-gray-400 hover:text-brand rounded hover:bg-brand/10 transition"
+                            title="Խմբագրել ուսանողի դասերի քանակը"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                        </div>
+                        {st.billed_months > 0 && (
+                          <span className="text-[10px] font-semibold text-gray-400">
+                            {st.billed_months}{st.max_months > 0 ? `/${st.max_months}` : ''} ամիս
+                          </span>
+                        )}
                       </div>
                     )}
                   </td>

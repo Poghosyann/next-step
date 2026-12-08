@@ -9,7 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-import models, schemas, crud
+import models, schemas, crud, billing
 from database import engine, get_db, SQLALCHEMY_DATABASE_URL, SessionLocal
 import seed
 
@@ -302,7 +302,7 @@ def get_stats(db: Session = Depends(get_db), _admin: str = Depends(require_crm_a
         .scalar() or 0
     )
 
-    debts_info = crud.get_debtors(db)
+    debts_info = billing.get_debtors_monthly(db)
     total_debt_amount = debts_info.get("total_debt_amount", 0)
     total_debtors = debts_info.get("total_debtors", 0)
     daily_trend = crud.get_monthly_student_trend(db, days_count=8)
@@ -331,7 +331,9 @@ def create_student(student: schemas.StudentCreate, db: Session = Depends(get_db)
                 db.commit()
             else:
                 raise HTTPException(status_code=400, detail="Email already registered")
-    return crud.create_student(db=db, student=student)
+    created = crud.create_student(db=db, student=student)
+    billing.apply_monthly_billing_to_students(db, [created])
+    return created
 
 from typing import Optional
 
@@ -346,7 +348,7 @@ def read_students(
     db: Session = Depends(get_db),
     _admin: str = Depends(require_crm_admin)
 ):
-    return crud.get_students(
+    res = crud.get_students(
         db,
         skip=skip,
         limit=limit,
@@ -355,12 +357,16 @@ def read_students(
         course_direction=course_direction,
         group_id=group_id
     )
+    if isinstance(res, dict) and res.get("items"):
+        billing.apply_monthly_billing_to_students(db, res["items"])
+    return res
 
 @app.get("/api/students/{student_id}", response_model=schemas.Student)
 def read_student(student_id: int, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
     student = crud.get_student(db, student_id=student_id)
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+    billing.apply_monthly_billing_to_students(db, [student])
     return student
 
 @app.delete("/api/students/{student_id}")
@@ -375,6 +381,7 @@ def update_student(student_id: int, student: schemas.StudentUpdate, db: Session 
     updated = crud.update_student(db, student_id, student)
     if not updated:
         raise HTTPException(status_code=404, detail="Student not found")
+    billing.apply_monthly_billing_to_students(db, [updated])
     return updated
 
 @app.put("/api/students/{student_id}/groups/{group_id}", response_model=schemas.Student)
@@ -394,6 +401,7 @@ def update_student_group_offset_endpoint(
     )
     if not updated:
         raise HTTPException(status_code=404, detail="Student-group link not found")
+    billing.apply_monthly_billing_to_students(db, [updated])
     return updated
 
 @app.put("/api/students/{student_id}/lessons", response_model=schemas.Student)
@@ -407,6 +415,7 @@ def update_student_lessons_endpoint(
     updated = crud.update_student_total_lessons(db, student_id, target)
     if not updated:
         raise HTTPException(status_code=404, detail="Student not found")
+    billing.apply_monthly_billing_to_students(db, [updated])
     return updated
 
 @app.get("/api/payments", response_model=list[schemas.Payment])
@@ -498,17 +507,22 @@ def delete_instructor(instructor_id: int, db: Session = Depends(get_db), _admin:
 
 @app.post("/api/groups", response_model=schemas.Group)
 def create_group(group: schemas.GroupCreate, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
-    return crud.create_group(db=db, group=group)
+    created = crud.create_group(db=db, group=group)
+    billing.apply_monthly_billing_to_groups(db, [created])
+    return created
 
 @app.get("/api/groups", response_model=list[schemas.Group])
 def read_groups(skip: int = 0, limit: int = 100, include_deleted: bool = False, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
-    return crud.get_groups(db, skip=skip, limit=limit, include_deleted=include_deleted)
+    groups = crud.get_groups(db, skip=skip, limit=limit, include_deleted=include_deleted)
+    billing.apply_monthly_billing_to_groups(db, groups)
+    return groups
 
 @app.put("/api/groups/{group_id}", response_model=schemas.Group)
 def update_group(group_id: int, group: schemas.GroupUpdate, db: Session = Depends(get_db), _admin: str = Depends(require_crm_admin)):
     updated = crud.update_group(db, group_id, group)
     if not updated:
         raise HTTPException(status_code=404, detail="Group not found")
+    billing.apply_monthly_billing_to_groups(db, [updated])
     return updated
 
 @app.delete("/api/groups/{group_id}")
@@ -523,6 +537,7 @@ def add_students_to_group(group_id: int, request: schemas.GroupStudentAdd, db: S
     group = crud.add_students_to_group(db, group_id, request.student_ids)
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
+    billing.apply_monthly_billing_to_groups(db, [group])
     return group
 
 @app.post("/api/groups/{group_id}/conduct-lesson", response_model=schemas.Group)
@@ -530,6 +545,7 @@ def conduct_lesson(group_id: int, db: Session = Depends(get_db), _admin: str = D
     grp = crud.conduct_group_lesson(db, group_id)
     if not grp:
         raise HTTPException(status_code=404, detail="Group not found")
+    billing.apply_monthly_billing_to_groups(db, [grp])
     return grp
 
 @app.post("/api/groups/{group_id}/revert-lesson", response_model=schemas.Group)
@@ -537,6 +553,7 @@ def revert_lesson(group_id: int, db: Session = Depends(get_db), _admin: str = De
     grp = crud.revert_group_lesson(db, group_id)
     if not grp:
         raise HTTPException(status_code=404, detail="Group not found")
+    billing.apply_monthly_billing_to_groups(db, [grp])
     return grp
 
 @app.get("/api/debts", response_model=schemas.DebtsSummary)
@@ -546,7 +563,7 @@ def read_debts(
     db: Session = Depends(get_db),
     _admin: str = Depends(require_crm_admin)
 ):
-    return crud.get_debtors(db, course_direction=course_direction, search=search)
+    return billing.get_debtors_monthly(db, course_direction=course_direction, search=search)
 
 @app.get("/api/lesson-edit-history", response_model=list[schemas.LessonEditHistoryItem])
 def read_lesson_edit_history(

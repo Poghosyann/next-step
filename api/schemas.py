@@ -145,6 +145,11 @@ class Student(StudentBase):
     total_charged: Optional[int] = 0
     total_lessons_attended: Optional[int] = 0
     lesson_cost: Optional[int] = 0
+    effective_monthly_fee: Optional[int] = 0
+    billed_months: Optional[int] = 0
+    max_months: Optional[int] = 0
+    max_course_lessons: Optional[int] = 0
+    course_billing_completed: Optional[bool] = False
     balance: Optional[int] = 0
     group_names: Optional[List[str]] = []
     student_groups: Optional[List[StudentGroupDetail]] = []

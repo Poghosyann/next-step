@@ -205,7 +205,7 @@ const StudentProfile = () => {
               </div>
 
               <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2 mt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Հաշվեկշիռ և Բալանս</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Հաշվեկշիռ և Բալանս (Ամսական)</p>
                 
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500">Վճարված է:</span>
@@ -213,8 +213,15 @@ const StudentProfile = () => {
                 </div>
                 
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-500">1 դասի արժեք:</span>
-                  <span className="font-medium text-gray-700">{(student.lesson_cost || 0).toLocaleString()} ֏</span>
+                  <span className="text-gray-500">Ամսավճար (8 դաս):</span>
+                  <span className="font-medium text-gray-700">{(student.effective_monthly_fee || student.monthly_fee || 0).toLocaleString()} ֏</span>
+                </div>
+
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-gray-500">Հաշվարկված ամիսներ:</span>
+                  <span className="font-semibold text-gray-700">
+                    {student.billed_months || 0}{student.max_months > 0 ? ` / ${student.max_months}` : ''} ամիս
+                  </span>
                 </div>
 
                 <div className="flex justify-between items-center text-sm">
@@ -248,7 +255,10 @@ const StudentProfile = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-gray-700">{student.total_lessons_attended || 0} դաս</span>
+                      <span className="font-semibold text-gray-700">
+                        {student.total_lessons_attended || 0}
+                        {student.max_course_lessons > 0 ? ` / ${student.max_course_lessons}` : ''} դաս
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -264,6 +274,12 @@ const StudentProfile = () => {
                   )}
                 </div>
 
+                {student.course_billing_completed && (
+                  <div className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2.5 py-1">
+                    Կուրսի հատկացված դասերն ավարտված են (լրացուցիչ դասերը չեն գանձվում)
+                  </div>
+                )}
+
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500">Գանձված է:</span>
                   <span className="font-medium text-gray-700">{(student.total_charged || 0).toLocaleString()} ֏</span>
@@ -271,13 +287,21 @@ const StudentProfile = () => {
 
                 <div className="pt-2 border-t border-gray-200 flex justify-between items-center">
                   <span className="text-sm font-bold text-gray-700">Ընթացիկ Բալանս:</span>
-                  {student.balance > 0 ? (
+                  {student.balance < 0 ? (
+                    <span className="text-red-600 bg-red-100/60 px-2.5 py-1 rounded-md font-extrabold text-sm border border-red-200">
+                      {student.balance?.toLocaleString()} ֏
+                    </span>
+                  ) : student.balance > 0 ? (
                     <span className="text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-md font-extrabold text-sm border border-emerald-200">
                       +{student.balance?.toLocaleString()} ֏
                     </span>
+                  ) : (student.total_charged > 0 || student.total_paid > 0) ? (
+                    <span className="text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-md font-extrabold text-sm border border-emerald-200">
+                      0 ֏ · Վճարված ✓
+                    </span>
                   ) : (
-                    <span className="text-red-600 bg-red-100/60 px-2.5 py-1 rounded-md font-extrabold text-sm border border-red-200">
-                      {student.balance?.toLocaleString()} ֏
+                    <span className="text-gray-600 bg-gray-100 px-2.5 py-1 rounded-md font-bold text-sm border border-gray-200">
+                      0 ֏
                     </span>
                   )}
                 </div>

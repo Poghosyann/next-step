@@ -374,8 +374,22 @@ const Students = () => {
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-1.5 group/les">
-                            <span className="inline-block bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded text-xs font-bold border border-gray-200">
-                              {st.total_lessons_attended || 0} դաս
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded text-xs font-bold border ${
+                                st.course_billing_completed
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                  : 'bg-gray-100 text-gray-700 border-gray-200'
+                              }`}
+                              title={
+                                st.course_billing_completed
+                                  ? 'Հատկացված դասերն ավարտված են (ուսանողի վճարային հաշվարկը կանգնած է)'
+                                  : st.billed_months > 0
+                                    ? `Հաշվարկված է ${st.billed_months} ամիս`
+                                    : ''
+                              }
+                            >
+                              {st.total_lessons_attended || 0}
+                              {st.max_course_lessons > 0 ? `/${st.max_course_lessons}` : ''} դաս
                             </span>
                             <button
                               type="button"
@@ -393,13 +407,27 @@ const Students = () => {
                         )}
                       </td>
                       <td className="p-3.5 text-right font-medium whitespace-nowrap">
-                        {st.balance > 0 ? (
-                          <span className="inline-block text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold text-xs">
+                        {st.balance < 0 ? (
+                          <span
+                            className="inline-block text-red-600 bg-red-50 px-2.5 py-0.5 rounded border border-red-200 font-bold text-xs"
+                            title={st.billed_months > 0 ? `${st.billed_months}-րդ ամսվա վճարը չի կատարվել` : 'Պարտք'}
+                          >
+                            {st.balance?.toLocaleString()} ֏
+                          </span>
+                        ) : st.balance > 0 ? (
+                          <span className="inline-block text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 font-semibold text-xs">
                             +{st.balance?.toLocaleString()} ֏
                           </span>
+                        ) : (st.total_charged > 0 || st.total_paid > 0) ? (
+                          <span
+                            className="inline-block text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 font-semibold text-xs"
+                            title={`0 ֏ (${st.billed_months || 0} ամիս վճարված է)`}
+                          >
+                            Վճարված ✓
+                          </span>
                         ) : (
-                          <span className="inline-block text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200 font-bold text-xs">
-                            {st.balance?.toLocaleString()} ֏
+                          <span className="inline-block text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded border border-gray-200 font-semibold text-xs">
+                            0 ֏
                           </span>
                         )}
                       </td>
