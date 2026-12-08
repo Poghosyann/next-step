@@ -654,36 +654,88 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================================
-    // Load content, then reveal the page
+    // Load content instantly from cache, then revalidate in background
     // =========================================================
     const reveal = () => document.documentElement.classList.remove('cms-loading');
+
+    let renderedFromCache = false;
+    if (window.__cachedSiteContent) {
+        try {
+            renderContent(window.__cachedSiteContent);
+            renderedFromCache = true;
+            reveal();
+        } catch (err) {
+            console.error('Cached content render error:', err);
+        }
+    }
+
     const contentPromise = window.__siteContentPromise
-        || fetch('/api/site-content', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+        || fetch('/api/site-content').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
     contentPromise
         .then((data) => {
-            try { renderContent(data); } catch (err) { console.error('Site content render error:', err); }
+            if (!data) return;
+            try {
+                const freshRaw = JSON.stringify(data);
+                const changed = !renderedFromCache || freshRaw !== window.__cachedSiteContentRaw;
+                try { localStorage.setItem('ns_site_content_v1', freshRaw); } catch (_) {}
+                if (changed) {
+                    renderContent(data);
+                }
+            } catch (err) {
+                console.error('Site content render error:', err);
+            }
         })
         .finally(reveal);
 
     // =========================================================
-    // Vanta.js Three.js Animation for Hero
+    // Lazy-load Vanta.js Three.js Animation for Hero (non-blocking)
     // =========================================================
-    if (typeof VANTA !== 'undefined') {
-        VANTA.NET({
-            el: "#hero",
-            mouseControls: true,
-            touchControls: true,
-            gyroControls: false,
-            minHeight: 200.00,
-            minWidth: 200.00,
-            scale: 1.00,
-            scaleMobile: 1.00,
-            color: 0xf25b18,
-            backgroundColor: 0xffffff,
-            points: 12.00,
-            maxDistance: 20.00,
-            spacing: 16.00
-        });
+    const startVanta = () => {
+        if (typeof VANTA !== 'undefined' && $('#hero')) {
+            try {
+                VANTA.NET({
+                    el: "#hero",
+                    mouseControls: true,
+                    touchControls: true,
+                    gyroControls: false,
+                    minHeight: 200.00,
+                    minWidth: 200.00,
+                    scale: 1.00,
+                    scaleMobile: 1.00,
+                    color: 0xf25b18,
+                    backgroundColor: 0xffffff,
+                    points: 12.00,
+                    maxDistance: 20.00,
+                    spacing: 16.00
+                });
+            } catch (_) {}
+        }
+    };
+
+    const loadScriptAsync = (src) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+
+    const scheduleBackground3D = () => {
+        if (typeof VANTA !== 'undefined') {
+            startVanta();
+            return;
+        }
+        loadScriptAsync('https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js')
+            .then(() => loadScriptAsync('https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js'))
+            .then(startVanta)
+            .catch(() => {});
+    };
+
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(scheduleBackground3D, { timeout: 1200 });
+    } else {
+        setTimeout(scheduleBackground3D, 150);
     }
 });

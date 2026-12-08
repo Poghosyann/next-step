@@ -586,6 +586,10 @@ const SiteEditor = ({ onLogout }) => {
       const res = await api.put('/site-content', content);
       setContent(res.data);
       setDirty(false);
+      try {
+        localStorage.setItem('ns_site_content_v1', JSON.stringify(res.data));
+        localStorage.setItem('ns_site_content_bust', String(Date.now()));
+      } catch (_) {}
       addToast('Կայքի տվյալները պահպանվեցին', 'success');
     } catch (err) {
       console.error(err);

@@ -1431,7 +1431,7 @@ img {
 
 /* ===== CMS (admin-managed content) ===== */
 html.cms-loading body { opacity: 0; }
-body { transition: opacity .25s ease; }
+body { transition: opacity .12s ease; }
 
 #instructor .container {
     max-width: 1320px;

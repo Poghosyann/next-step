@@ -676,8 +676,24 @@ def _clean_site_data(d: dict) -> dict:
         ]
     return d
 
+_site_content_mem_cache = {"data": None, "ts": 0.0}
+
 @app.get("/api/site-content")
-def get_site_content(db: Session = Depends(get_db)):
+def get_site_content(request: Request, db: Session = Depends(get_db)):
+    is_authenticated_or_fresh = bool(
+        request.headers.get("authorization") or request.query_params.get("fresh")
+    )
+    now = time.time()
+    if (
+        not is_authenticated_or_fresh
+        and _site_content_mem_cache["data"] is not None
+        and (now - _site_content_mem_cache["ts"]) < 15.0
+    ):
+        return JSONResponse(
+            _site_content_mem_cache["data"],
+            headers={"Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=600"},
+        )
+
     content = site_defaults.get_default_content()
     try:
         row = _get_site_row(db)
@@ -689,9 +705,17 @@ def get_site_content(db: Session = Depends(get_db)):
             if cleaned_json != row.data:
                 row.data = cleaned_json
                 db.commit()
+        _site_content_mem_cache["data"] = content
+        _site_content_mem_cache["ts"] = now
     except Exception as e:
         print("get_site_content error:", e)
-    return JSONResponse(content, headers={"Cache-Control": "no-store"})
+
+    cache_header = (
+        "no-store"
+        if is_authenticated_or_fresh
+        else "public, max-age=0, s-maxage=30, stale-while-revalidate=600"
+    )
+    return JSONResponse(content, headers={"Cache-Control": cache_header})
 
 def _cleanup_unused_images(db: Session, content_json: str):
     """Delete uploaded images no longer referenced by the saved content.
@@ -721,7 +745,10 @@ def save_site_content(request: Request, payload: dict = Body(...), db: Session =
         db.add(models.SiteContent(key="main", data=data))
     db.commit()
     _cleanup_unused_images(db, data)
-    return site_defaults.merge_with_defaults(payload)
+    merged = site_defaults.merge_with_defaults(payload)
+    _site_content_mem_cache["data"] = merged
+    _site_content_mem_cache["ts"] = time.time()
+    return merged
 
 @app.post("/api/site-images")
 def upload_site_image(request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
